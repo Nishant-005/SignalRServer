@@ -1,27 +1,24 @@
-# =========================
-# Stage 1: Build
-# =========================
-FROM mcr.microsoft.com/dotnet/sdk:6.0 AS build
+# Use the official .NET 9 SDK for building
+FROM mcr.microsoft.com/dotnet/sdk:9.0 AS build
+
 WORKDIR /app
 
-# Copy the csproj first and restore dependencies
+# Copy the csproj first and restore
 COPY SignalRChatServer/SignalRChatServer.csproj ./
-RUN dotnet restore
+RUN dotnet restore SignalRChatServer.csproj
 
-# Copy all source code
-COPY SignalRChatServer/. ./
+# Copy the rest of the source code
+COPY SignalRChatServer/. ./SignalRChatServer
 
-# Publish the app in Release mode
-RUN dotnet publish -c Release -o out
+# Publish the app
+RUN dotnet publish SignalRChatServer/SignalRChatServer.csproj -c Release -o out
 
-# =========================
-# Stage 2: Runtime
-# =========================
-FROM mcr.microsoft.com/dotnet/aspnet:6.0
+# Use .NET 9 runtime for the final image
+FROM mcr.microsoft.com/dotnet/aspnet:9.0
 WORKDIR /app
-
-# Copy published files from the build stage
 COPY --from=build /app/out .
 
-# Set the entrypoint
+ENV ASPNETCORE_URLS=http://+:5000
+EXPOSE 5000
+
 ENTRYPOINT ["dotnet", "SignalRChatServer.dll"]
