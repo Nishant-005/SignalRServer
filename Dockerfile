@@ -1,21 +1,27 @@
-# Use official .NET SDK image
-FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
-
-# Set working directory
+# =========================
+# Stage 1: Build
+# =========================
+FROM mcr.microsoft.com/dotnet/sdk:6.0 AS build
 WORKDIR /app
 
-# Copy csproj and restore dependencies
-COPY *.csproj ./
+# Copy the csproj first and restore dependencies
+COPY SignalRChatServer/SignalRChatServer.csproj ./
 RUN dotnet restore
 
-# Copy the rest of the code
-COPY . ./
+# Copy all source code
+COPY SignalRChatServer/. ./
 
-# Build the project
+# Publish the app in Release mode
 RUN dotnet publish -c Release -o out
 
-# Build runtime image
-FROM mcr.microsoft.com/dotnet/aspnet:8.0
+# =========================
+# Stage 2: Runtime
+# =========================
+FROM mcr.microsoft.com/dotnet/aspnet:6.0
 WORKDIR /app
+
+# Copy published files from the build stage
 COPY --from=build /app/out .
-ENTRYPOINT ["dotnet", "YourProjectName.dll"]
+
+# Set the entrypoint
+ENTRYPOINT ["dotnet", "SignalRChatServer.dll"]
